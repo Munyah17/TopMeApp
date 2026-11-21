@@ -25,6 +25,17 @@ function newReference(prefix: string) {
   return `${prefix}-${randomUUID().slice(0, 8).toUpperCase()}`;
 }
 
+// Server actions accept client-supplied amounts — reject non-positive,
+// non-finite or absurd values before an intent row (or a gateway call) is
+// ever created with them. The UI already clamps, but the action itself is
+// callable with anything.
+const MAX_TOPUP = 10_000;
+function validateTopupAmount(amount: number) {
+  if (!Number.isFinite(amount) || amount <= 0) return "Enter a valid amount.";
+  if (amount > MAX_TOPUP) return "Top ups are capped at $10,000 — split larger amounts or contact support.";
+  return null;
+}
+
 // topup_intents grants users select/insert on their own row only — every
 // update (status, meta.pollUrl/sessionId/endUserId) is service-role only
 // (see supabase/schema.sql). Updating via the session-scoped `supabase`
@@ -46,6 +57,8 @@ export async function startPaynowTopup(amount: number): Promise<TopupStartResult
   let reference = "";
   try {
     const { supabase, user } = await requireUser();
+    const badAmount = validateTopupAmount(amount);
+    if (badAmount) return { error: badAmount };
     const admin = createAdminClient();
     reference = newReference("PNW");
     const feeConfig = await getTopupFeeConfig();
@@ -78,6 +91,8 @@ export async function startStripeTopup(amount: number): Promise<TopupStartResult
   let reference = "";
   try {
     const { supabase, user } = await requireUser();
+    const badAmount = validateTopupAmount(amount);
+    if (badAmount) return { error: badAmount };
     const admin = createAdminClient();
     reference = newReference("STR");
     const feeConfig = await getTopupFeeConfig();
@@ -103,6 +118,8 @@ export async function startEcocashTopup(amount: number, phone: string): Promise<
   let reference = "";
   try {
     const { supabase, user } = await requireUser();
+    const badAmount = validateTopupAmount(amount);
+    if (badAmount) return { error: badAmount };
     const admin = createAdminClient();
     reference = newReference("ECO");
     const feeConfig = await getTopupFeeConfig();
@@ -136,6 +153,8 @@ export async function startVitalPayTopup(amount: number): Promise<TopupStartResu
   let reference = "";
   try {
     const { supabase, user } = await requireUser();
+    const badAmount = validateTopupAmount(amount);
+    if (badAmount) return { error: badAmount };
     const admin = createAdminClient();
     reference = newReference("VPY");
     const feeConfig = await getTopupFeeConfig();

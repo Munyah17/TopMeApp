@@ -342,6 +342,7 @@ export async function sendGiftVoucher(receiverPhone: string, amount: number, sen
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  if (!user) throw new Error(FRIENDLY_ERRORS.not_authenticated);
 
   const { data, error } = await supabase.rpc("wallet_gift_send", {
     p_receiver_phone: receiverPhone,
