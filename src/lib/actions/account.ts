@@ -93,6 +93,14 @@ export async function notifySignupOutcome(input: {
   reason?: string | null;
 }) {
   if (!input.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) return;
+  // Unauthenticated by necessity — throttle by caller IP so this can't be
+  // scripted into a spam cannon against the ops mailbox.
+  const { assertRateLimit, getClientIp } = await import("@/lib/rate-limit");
+  try {
+    await assertRateLimit("signup_notify", await getClientIp(), 10, 600);
+  } catch {
+    return; // over the limit — the alert is best-effort, signup itself is unaffected
+  }
   const { adminSignupAlert } = await import("@/lib/email/admin-notify");
   const cap = (s: string | null | undefined, n = 120) => (s ? s.slice(0, n) : null);
   await adminSignupAlert({
