@@ -3,8 +3,13 @@
  * Run with: npx tsx scripts/cleanup-insurance-services.ts
  */
 
-const SUPABASE_URL = "https://tmqwqmtbcsjdtyksiatw.supabase.co";
-const SUPABASE_SERVICE_KEY = "***REMOVED***";
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
+  console.error("Missing NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY — load them from .env.local (e.g. `npx tsx --env-file=.env.local scripts/cleanup-insurance-services.ts`).");
+  process.exit(1);
+}
 
 async function cleanupInsuranceServices() {
   console.log("Removing old insurance services from services table...");
