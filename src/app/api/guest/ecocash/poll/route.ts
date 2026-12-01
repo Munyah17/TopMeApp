@@ -4,6 +4,7 @@ import { getEcocashStatus } from "@/lib/payments/ecocash";
 import { finalizeGuestCheckout, failGuestCheckout } from "@/lib/payments/guest-checkout";
 import { recordIntegrationHealth } from "@/lib/integrations/health";
 import { logTransactionEvent } from "@/lib/transaction-events";
+import { assertRateLimit, getClientIp } from "@/lib/rate-limit";
 import type { Transaction } from "@/types/database";
 
 type Admin = ReturnType<typeof createAdminClient>;
@@ -31,6 +32,15 @@ async function completedPayload(admin: Admin, reference: string) {
 export async function POST(request: NextRequest) {
   const { reference } = await request.json();
   if (!reference) return NextResponse.json({ error: "missing_reference" }, { status: 400 });
+
+  // Unauthenticated mutation endpoint (can trigger fulfilment/wallet credit)
+  // — throttle per IP. Legit clients poll every ~3s while the payer approves
+  // on their phone, so the ceiling is generous but bounded.
+  try {
+    await assertRateLimit("guest_ecocash_poll", await getClientIp(), 120, 300);
+  } catch {
+    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  }
 
   const admin = createAdminClient();
   const { data: intent } = await admin

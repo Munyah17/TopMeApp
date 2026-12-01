@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import DOMPurify from "isomorphic-dompurify";
 import { Icon } from "@/components/icons";
 import { fmt } from "@/lib/data/catalog-helpers";
 import { getAllServices, getCurrentProfile } from "@/lib/data/queries";
@@ -109,7 +110,7 @@ export default async function TransactionDetailPage({ params }: { params: Promis
 
       {receiptHtml.map((html, i) => (
         <div key={i} className="card mt-3" style={{ overflow: "hidden" }}>
-          <div className="card-pad" dangerouslySetInnerHTML={{ __html: html }} />
+          <div className="card-pad" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(html) }} />
         </div>
       ))}
 

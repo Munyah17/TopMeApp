@@ -122,7 +122,11 @@ interpretations for this codebase:
   new provider.
 - **Rate limiting** is implemented via the `check_rate_limit` Postgres RPC —
   reuse it for new mutation endpoints.
-- **Storage:** Supabase Storage buckets — audit before adding new ones;
-  prefer private buckets + `createSignedUrl` for anything sensitive.
+- **Storage:** all current buckets (`product-images`, `payment-banners`,
+  `chat-images`, `chat-voice`) are public by design — filenames are
+  `crypto.randomUUID()`-randomized and contents are non-sensitive, so
+  `getPublicUrl` is acceptable for them. `createSignedUrl` is REQUIRED for
+  any future private bucket (KYC docs, payment proofs). New buckets must
+  have `file_size_limit` + `allowed_mime_types` set.
 - **Commits:** per AGENTS.md, commit and push to `origin/main` after
   completing work — Vercel deploys `topme.co.zw` automatically.

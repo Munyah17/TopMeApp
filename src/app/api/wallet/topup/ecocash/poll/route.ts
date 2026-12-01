@@ -4,6 +4,7 @@ import { getEcocashStatus } from "@/lib/payments/ecocash";
 import { notifyTopupResult } from "@/lib/email/notify";
 import { recordIntegrationHealth } from "@/lib/integrations/health";
 import { logTransactionEvent } from "@/lib/transaction-events";
+import { assertRateLimit } from "@/lib/rate-limit";
 import type { TopupIntent } from "@/types/database";
 
 // Called from the client while showing "Approve on your phone". Uses the
@@ -18,6 +19,14 @@ export async function POST(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "not_authenticated" }, { status: 401 });
+
+  // Mutation endpoint that can credit the wallet — throttle per user.
+  // Legit clients poll every ~3s while the payer approves on their phone.
+  try {
+    await assertRateLimit("ecocash_poll", user.id, 120, 300);
+  } catch {
+    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  }
 
   const { data } = await supabase.from("topup_intents").select("*").eq("reference", reference).eq("user_id", user.id).single();
   const intent = data as TopupIntent | null;

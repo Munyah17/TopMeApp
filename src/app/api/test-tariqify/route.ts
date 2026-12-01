@@ -7,6 +7,11 @@ import { getProducts } from "@/lib/insurance/tariqify";
  * Call this to check if the API is working and products can be fetched
  */
 export async function GET() {
+  // Diagnostic-only endpoint — disabled unless explicitly enabled, so it
+  // isn't a live probe surface in production.
+  if (process.env.ENABLE_DIAGNOSTIC_ROUTES !== "true") {
+    return new NextResponse("Not found", { status: 404 });
+  }
   const denied = await staffApiDenied(["reports.view", "apis.manage"]);
   if (denied) return denied;
 

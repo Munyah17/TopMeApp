@@ -90,6 +90,7 @@ function fixture(options = {}) {
       },
     },
     "@/lib/push/send": {},
+    "@/lib/rate-limit": { getClientIp: async () => "test", assertRateLimit: async () => {} },
     "@/lib/debug-errors": { logDebugError: async (error, context) => { calls.errors.push({ error, context }); } },
     "@/lib/payments/payment-error": { PaymentError },
     "@/lib/phone-numbers": { normalizeZimbabweMobile },

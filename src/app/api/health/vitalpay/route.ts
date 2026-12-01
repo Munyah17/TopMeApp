@@ -27,9 +27,10 @@ export async function GET() {
       billerCount: data.billers?.length ?? 0,
     });
   } catch (error) {
+    console.error("[health/vitalpay] check failed:", error instanceof Error ? error.message : "unknown");
     return NextResponse.json({
       status: "error",
-      message: error instanceof Error ? error.message : "Unknown error",
+      message: "Health check failed",
       healthy: false,
       responseTime: Date.now() - startTime,
       timestamp: new Date().toISOString(),

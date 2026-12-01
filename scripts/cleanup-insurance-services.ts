@@ -11,16 +11,19 @@ if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
   process.exit(1);
 }
 
+const url = SUPABASE_URL;
+const serviceKey = SUPABASE_SERVICE_KEY;
+
 async function cleanupInsuranceServices() {
   console.log("Removing old insurance services from services table...");
 
   const response = await fetch(
-    `${SUPABASE_URL}/rest/v1/services?id=in.(vehicleinsurance,legalinsurance,agriinsurance,hospitalcash,funeralcash)`,
+    `${url}/rest/v1/services?id=in.(vehicleinsurance,legalinsurance,agriinsurance,hospitalcash,funeralcash)`,
     {
       method: "DELETE",
       headers: {
-        "apikey": SUPABASE_SERVICE_KEY,
-        "Authorization": `Bearer ${SUPABASE_SERVICE_KEY}`,
+        "apikey": serviceKey,
+        "Authorization": `Bearer ${serviceKey}`,
         "Content-Type": "application/json",
         "Prefer": "return=minimal"
       }

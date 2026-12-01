@@ -15,6 +15,7 @@ import { resolveVerifiedAmount } from "@/lib/pricing";
 import { sendPushToUser } from "@/lib/push/send";
 import { logDebugError } from "@/lib/debug-errors";
 import { PaymentError } from "@/lib/payments/payment-error";
+import { assertRateLimit, getClientIp } from "@/lib/rate-limit";
 import { normalizeZimbabweMobile } from "@/lib/phone-numbers";
 import type { ApiModuleSafe, FulfillmentStatus, P2pTransfer, Transaction } from "@/types/database";
 
@@ -405,8 +406,15 @@ export async function redeemGiftVoucher(rawCode: string) {
 }
 
 // Looks up who a phone number belongs to before money moves, so the sender
-// can confirm "Sending to <name>" rather than typing blind.
+// can confirm "Sending to <name>" rather than typing blind. Authenticated
+// users only — this resolves arbitrary phone numbers to profile names, so
+// it must never be an anonymous enumeration oracle.
 export async function lookupRecipient(phone: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
   return findProfileByPhone(phone.trim());
 }
 
@@ -425,6 +433,16 @@ export type MeterCheckResult =
 export async function validateMeter(meterNumber: string): Promise<MeterCheckResult> {
   const meter = meterNumber.trim();
   if (meter.length < 4) return { state: "invalid", message: "Enter your full ZESA meter number." };
+
+  // Guest checkout reaches this too, and each call hits the upstream
+  // biller-validation API and can reveal a registered account name — cap
+  // per IP. On limit, report "skipped" (checkout proceeds unvalidated)
+  // rather than blocking a real customer.
+  try {
+    await assertRateLimit("validate_meter", await getClientIp(), 30, 600);
+  } catch {
+    return { state: "skipped" };
+  }
 
   const admin = createAdminClient();
   const { data: modules } = await admin.from("api_modules_safe").select("*").eq("status", "active");
@@ -459,6 +477,15 @@ export type BillAccountCheckResult =
 export async function validateBillAccount(serviceId: string, accountNumber: string): Promise<BillAccountCheckResult> {
   const account = accountNumber.trim();
   if (account.length < 3) return { state: "invalid", message: "Enter your full account number." };
+
+  // Same exposure as validateMeter: guest-reachable, upstream biller API,
+  // returns the registered account holder's name. Cap per IP; on limit,
+  // report "skipped" so a real customer isn't blocked.
+  try {
+    await assertRateLimit("validate_bill_account", await getClientIp(), 30, 600);
+  } catch {
+    return { state: "skipped" };
+  }
 
   const admin = createAdminClient();
   const { data: modules } = await admin.from("api_modules_safe").select("*").eq("status", "active");
