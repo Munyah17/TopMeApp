@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { serverEnv } from "@/lib/env";
 
 // Module-level, short-TTL cache — middleware runs on every single
 // navigation across the whole app, so a real Postgres round-trip here for
@@ -26,9 +27,10 @@ async function getMaintenanceMode(supabase: SupabaseClient): Promise<boolean> {
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
+  const env = serverEnv();
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    env.NEXT_PUBLIC_SUPABASE_URL,
+    env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
       global: {
         fetch: (input, init = {}) => {

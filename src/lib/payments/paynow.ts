@@ -89,8 +89,19 @@ export interface PaynowPollResult {
 // directly instead of only waiting on their callback — this is what powers
 // the manual "Check Payment" button.
 export async function checkPaynowStatus(pollUrl: string): Promise<PaynowPollResult> {
+  // pollUrl comes from Paynow's initiate response and is stored in the DB —
+  // never fetch an arbitrary URL (SSRF). Restrict to Paynow's own hosts.
+  let url: URL;
   try {
-    const res = await fetch(pollUrl, { method: "POST" });
+    url = new URL(pollUrl);
+  } catch {
+    return { ok: false, error: "Invalid Paynow poll URL." };
+  }
+  if (url.protocol !== "https:" || !(url.hostname === "paynow.co.zw" || url.hostname.endsWith(".paynow.co.zw"))) {
+    return { ok: false, error: "Refusing to poll a non-Paynow URL." };
+  }
+  try {
+    const res = await fetch(url, { method: "POST", signal: AbortSignal.timeout(10000) });
     if (!res.ok) return { ok: false, error: `Paynow returned HTTP ${res.status}.` };
     const fields = parseKeyValues(await res.text());
     if (!fields.status) return { ok: false, error: "Paynow did not return a status." };

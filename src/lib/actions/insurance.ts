@@ -18,6 +18,27 @@ import { revalidatePath } from "next/cache";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
+// Only deliberately customer-safe messages may cross the action boundary —
+// upstream provider (TariqifyIMS) and Postgres errors are logged/alerted
+// server-side but never echoed raw to the client.
+const SAFE_ERROR_MESSAGES: [RegExp, string][] = [
+  [/insufficient_funds|insufficient_balance/i, "Insufficient wallet balance."],
+  [/account_suspended|suspended/i, "This account is suspended. Please contact support."],
+  [/already_exists|duplicate/i, "That record already exists."],
+];
+function customerError(error: unknown, fallback: string) {
+  // PostgREST errors are plain objects with a `message` field, not Error
+  // instances — read the message off either shape.
+  const msg =
+    error instanceof Error
+      ? error.message
+      : typeof error === "object" && error !== null && "message" in error
+        ? String((error as { message: unknown }).message)
+        : "";
+  for (const [re, text] of SAFE_ERROR_MESSAGES) if (re.test(msg)) return text;
+  return fallback;
+}
+
 /**
  * Get a quote for an insurance product
  */
@@ -51,7 +72,7 @@ export async function getInsuranceQuote(params: {
     return { success: true, quote };
   } catch (error) {
     console.error("Quote error:", error);
-    return { error: error instanceof Error ? error.message : "Failed to get quote" };
+    return { error: customerError(error, "Failed to get quote — check the details and try again.") };
   }
 }
 
@@ -413,7 +434,7 @@ export async function purchaseInsurancePolicy(params: {
             customer: user.email ?? user.id,
             detail: paymentError.message,
           });
-          failures.push({ productId, error: paymentError.message || "Payment failed" });
+          failures.push({ productId, error: customerError(paymentError, "Payment failed for this cover — support has been notified.") });
           continue;
         }
         charged = { reference: transaction.reference, productName: String(product.name ?? productId), basePremium, markupAmount };
@@ -455,7 +476,7 @@ export async function purchaseInsurancePolicy(params: {
             customer: user.email ?? user.id,
             detail: `Paid but policy issuance failed — ${issued.error}`,
           });
-          failures.push({ productId, error: issued.error });
+          failures.push({ productId, error: customerError(issued.error, "This cover couldn't be issued — support has been notified.") });
           continue;
         }
         // Wallet debited + policy issued — the transaction succeeded.
@@ -487,7 +508,7 @@ export async function purchaseInsurancePolicy(params: {
             detail: `Paid but policy issuance threw — ${productError instanceof Error ? productError.message : "unknown error"}`,
           });
         }
-        failures.push({ productId, error: productError instanceof Error ? productError.message : "Purchase failed" });
+        failures.push({ productId, error: customerError(productError, "This cover couldn't be completed — support has been notified.") });
       }
     }
 
@@ -510,7 +531,7 @@ export async function purchaseInsurancePolicy(params: {
     };
   } catch (error) {
     console.error("Insurance purchase error:", error);
-    return { error: error instanceof Error ? error.message : "Failed to purchase insurance" };
+    return { error: customerError(error, "Failed to purchase insurance — please try again.") };
   }
 }
 
@@ -698,7 +719,7 @@ export async function startInsuranceCheckout(params: {
     return { success: true, gateway: "ecocash", reference };
   } catch (error) {
     console.error("startInsuranceCheckout error:", error);
-    return { error: error instanceof Error ? error.message : "Couldn't start the checkout." };
+    return { error: customerError(error, "Couldn't start the checkout — please try again.") };
   }
 }
 

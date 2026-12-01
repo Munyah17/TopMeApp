@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import DOMPurify from "isomorphic-dompurify";
 import { Icon } from "@/components/icons";
 import { calculatePlatformFee, calculateGatewaySurcharge, DEFAULT_TOPUP_FEE, type TopupFeeConfig } from "@/lib/fees";
 import { authBillPayProduct, payBillPayProduct, startBillPayCheckout, checkBillPayPaymentNow, getBillPayCheckoutStatus, type BillPayAuthPreview } from "@/lib/actions/billpay";
@@ -449,7 +450,7 @@ export function BillPayFlow({
                 individually shareable, never merged into one). */}
             {receipt.receiptHtml.map((html, i) => (
               <div key={i} className="card mt-3" style={{ overflow: "hidden" }}>
-                <div className="card-pad" dangerouslySetInnerHTML={{ __html: html }} />
+                <div className="card-pad" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(html) }} />
               </div>
             ))}
 

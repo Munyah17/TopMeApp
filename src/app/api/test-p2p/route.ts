@@ -7,6 +7,11 @@ import { createAdminClient } from "@/lib/supabase/server";
 // p2p_transfers table, and the p2p_send/p2p_receive ledger_type enum values.
 // Hit /api/test-p2p after deploying to confirm the migration was applied.
 export async function GET() {
+  // Diagnostic-only endpoint — disabled unless explicitly enabled, so it
+  // isn't a live probe surface in production.
+  if (process.env.ENABLE_DIAGNOSTIC_ROUTES !== "true") {
+    return new NextResponse("Not found", { status: 404 });
+  }
   const denied = await staffApiDenied(["reports.view", "apis.manage"]);
   if (denied) return denied;
 

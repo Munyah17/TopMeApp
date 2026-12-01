@@ -8,7 +8,7 @@ export async function GET() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ balance: 0 });
+    return NextResponse.json({ error: "not_authenticated" }, { status: 401 });
   }
 
   const { data: profile } = await supabase.from("profiles").select("id").eq("id", user.id).single();
