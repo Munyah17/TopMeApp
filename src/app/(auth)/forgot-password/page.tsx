@@ -63,11 +63,7 @@ function ForgotPasswordForm() {
             placeholder="you@example.com"
           />
         </div>
-        {error && (
-          <div className="muted" style={{ color: "var(--error)" }}>
-            {error}
-          </div>
-        )}
+        {error && <div className="form-error">{error}</div>}
         <button className="btn btn-primary btn-block" type="submit" disabled={loading}>
           {loading ? "Sending…" : "Send reset link"}
         </button>

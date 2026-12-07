@@ -3,7 +3,11 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   turbopack: {
-    root: path.join(__dirname),
+    // process.cwd(), not __dirname: Next loads this file as an ES module
+    // under newer Node versions, where __dirname doesn't exist. `next dev`
+    // and `next build` are always invoked from the project root, so cwd
+    // is the same directory either way.
+    root: path.resolve(process.cwd()),
   },
   allowedDevOrigins: ["172.20.10.9"],
   images: {

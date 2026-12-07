@@ -108,11 +108,7 @@ function LoginForm() {
             <div style={{ color: "var(--error)", fontSize: 12.5, marginTop: 4 }}>{fieldErrors.password}</div>
           )}
         </div>
-        {error && (
-          <div className="muted" style={{ color: "var(--error)" }}>
-            {error}
-          </div>
-        )}
+        {error && <div className="form-error">{error}</div>}
         <button className="btn btn-primary btn-block" type="submit" disabled={loading}>
           {loading ? "Logging in…" : "Log in"}
         </button>

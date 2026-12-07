@@ -104,11 +104,7 @@ export default function ResetPasswordPage() {
             placeholder="••••••••"
           />
         </div>
-        {error && (
-          <div className="muted" style={{ color: "var(--error)" }}>
-            {error}
-          </div>
-        )}
+        {error && <div className="form-error">{error}</div>}
         <button className="btn btn-primary btn-block" type="submit" disabled={loading || hasSession === null}>
           {loading ? "Saving…" : "Save new password"}
         </button>

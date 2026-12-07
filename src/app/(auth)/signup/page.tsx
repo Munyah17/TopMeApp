@@ -107,11 +107,7 @@ export default function SignupPage() {
             placeholder="At least 6 characters"
           />
         </div>
-        {error && (
-          <div className="muted" style={{ color: "var(--error)" }}>
-            {error}
-          </div>
-        )}
+        {error && <div className="form-error">{error}</div>}
         <button className="btn btn-primary btn-block" type="submit" disabled={loading}>
           {loading ? "Creating account…" : "Create account"}
         </button>
