@@ -9,7 +9,9 @@ const nextConfig: NextConfig = {
     // is the same directory either way.
     root: path.resolve(process.cwd()),
   },
-  allowedDevOrigins: ["172.20.10.9"],
+  // LAN device testing: NEXT_DEV_ORIGIN=192.168.1.20 npm run dev — merged
+  // with the known dev IP so both work without config changes.
+  allowedDevOrigins: ["172.20.10.9", ...(process.env.NEXT_DEV_ORIGIN ? [process.env.NEXT_DEV_ORIGIN] : [])],
   images: {
     // Every admin-uploaded/user-uploaded image (chat, product logos, promo
     // banners, payment gateway banners) lives in Supabase Storage's public
