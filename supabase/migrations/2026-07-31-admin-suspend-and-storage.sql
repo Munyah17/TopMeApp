@@ -27,7 +27,8 @@ create policy product_images_superadmin_delete on storage.objects
 
 -- Promotes the Super Admin account to the superadmin role. Run this AFTER
 -- creating the user in Authentication > Users on the Supabase Dashboard —
--- until that account exists this update simply matches zero rows.
+-- until that account exists this update simply matches zero rows. Replace
+-- the email below with the admin account's email before running.
 update public.profiles set role = 'superadmin'
 where email = 'admin@example.com';
 
