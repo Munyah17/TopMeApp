@@ -37,17 +37,22 @@ function LoginForm() {
         setError(error.message);
         return;
       }
-      // Customer accounts only — staff sign in at their own portal
-      // (/admin or /super-admin), not mixed in with user logins. A staff
-      // credential here is signed straight back out and told where to go.
+      // Staff separation: regular admins still sign in only at /admin —
+      // a staff credential here is signed straight back out and told
+      // where to go. The superadmin is the exception: the owner can sign
+      // in from any login page and lands on their console.
       const {
         data: { user },
       } = await supabase.auth.getUser();
       if (user) {
         const { data: prof } = await supabase.from("profiles").select("role").eq("id", user.id).single();
-        if (prof?.role === "superadmin" || prof?.role === "admin") {
+        if (prof?.role === "superadmin") {
+          window.location.assign("/super-admin");
+          return;
+        }
+        if (prof?.role === "admin") {
           await supabase.auth.signOut();
-          setError(`Staff accounts sign in at ${prof.role === "superadmin" ? "/super-admin" : "/admin"}, not the customer login.`);
+          setError("Staff accounts sign in at /admin, not the customer login.");
           return;
         }
       }
